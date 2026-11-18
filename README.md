@@ -46,9 +46,6 @@ cd frontend && npm run lint && npm run build && npm test
 | [docs/local-development.md](docs/local-development.md) | Setup, environment variables, troubleshooting |
 | [docs/architecture.md](docs/architecture.md) | Layers, authentication/authorization model, data |
 | [docs/api.md](docs/api.md) | Endpoints, roles, error format |
-| [docs/adr/](docs/adr/) | Architecture decision records |
-| [docs/project-status.md](docs/project-status.md) | Audit against the engineering standards, what is done and what remains |
-| [CHANGELOG.md](CHANGELOG.md) | Notable changes |
 
 ## Project structure
 

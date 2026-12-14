@@ -34,6 +34,13 @@ public class ProductsController : ControllerBase
         return Ok(product);
     }
 
+    [HttpGet("summary")]
+    public async Task<IActionResult> GetSummary()
+    {
+        var summary = await _productService.GetSummaryAsync();
+        return Ok(summary);
+    }
+
     [HttpGet("low-stock")]
     public async Task<IActionResult> GetLowStock()
     {

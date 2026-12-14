@@ -29,6 +29,7 @@ Response: the standard paged envelope (`items`, `totalCount`, `pageNumber`, `pag
 |---|---|---|
 | GET | `/products` | Any. Query: `pageNumber`, `pageSize` (max 100), `searchTerm`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `isLowStock`, `isActive`, `sortBy` (`name`, `price`, `quantity`, `sku`, `category`, `createdAt`), `sortDescending` |
 | GET | `/products/{id}` | Any |
+| GET | `/products/summary` | Any. Returns `{ totalProducts, totalInventoryValue }` over all products |
 | GET | `/products/low-stock` | Any |
 | POST | `/products` | Any |
 | PUT | `/products/{id}` | Any |

@@ -5,6 +5,7 @@ import {
   UpdateProduct,
   ProductFilterParams,
   PagedResult,
+  ProductSummary,
 } from "../../types";
 
 export const productsApi = apiSlice.injectEndpoints({
@@ -33,6 +34,11 @@ export const productsApi = apiSlice.injectEndpoints({
     getProduct: builder.query<Product, number>({
       query: (id) => `/products/${id}`,
       providesTags: (_result, _error, id) => [{ type: "Product", id }],
+    }),
+    getProductSummary: builder.query<ProductSummary, void>({
+      query: () => "/products/summary",
+      // Tagged like the list so creating, editing or deleting a product refreshes the totals.
+      providesTags: [{ type: "Product", id: "LIST" }],
     }),
     getLowStockProducts: builder.query<Product[], void>({
       query: () => "/products/low-stock",
@@ -73,6 +79,7 @@ export const productsApi = apiSlice.injectEndpoints({
 export const {
   useGetProductsQuery,
   useGetProductQuery,
+  useGetProductSummaryQuery,
   useGetLowStockProductsQuery,
   useCreateProductMutation,
   useUpdateProductMutation,

@@ -103,6 +103,11 @@ export interface UpdateSupplier {
   isActive: boolean;
 }
 
+export interface ProductSummary {
+  totalProducts: number;
+  totalInventoryValue: number;
+}
+
 export interface PagedResult<T> {
   items: T[];
   totalCount: number;

@@ -4,8 +4,8 @@
 
 | Tool | Version | Notes |
 |---|---|---|
-| .NET SDK | 8.x | SDK 10 also builds this project (it targets `net8.0`) |
-| Node.js | 20+ (22 used by CI/Netlify config) | |
+| .NET SDK | 10.x | Pinned in `backend/global.json` (the project targets `net10.0`, long-term support) |
+| Node.js | 24 (LTS) | Pinned in `frontend/.nvmrc`; `nvm use` picks it up |
 | Docker | with the daemon running | Runs SQL Server. LocalDB is Windows-only and is no longer used. |
 
 ## 1. Environment file
@@ -65,14 +65,18 @@ cd backend  && dotnet test
 cd frontend && npm run lint && npm run build && npm test
 ```
 
-Backend tests run the real API pipeline against an in-memory database; they need no Docker.
+By default the backend tests run the real API pipeline against an in-memory database and need no Docker. CI runs them against a real SQL Server; to do the same locally (Docker required):
+
+```bash
+backend/scripts/test-on-sqlserver.sh
+```
 
 ## Database migrations
 
 After changing entities or the model configuration, from `backend/`:
 
 ```bash
-dotnet tool install --global dotnet-ef --version 8.*   # once
+dotnet tool restore   # installs the pinned dotnet-ef
 dotnet ef migrations add <Name> \
   --project src/StockSystem.Infrastructure \
   --startup-project src/StockSystem.Infrastructure \

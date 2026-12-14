@@ -14,7 +14,7 @@ import {
   AttachMoney,
 } from "@mui/icons-material";
 import {
-  useGetProductsQuery,
+  useGetProductSummaryQuery,
   useGetLowStockProductsQuery,
 } from "../store/api/productsApi";
 import { useGetCategoriesQuery } from "../store/api/categoriesApi";
@@ -66,11 +66,7 @@ function StatCard({ title, value, icon, color, loading }: StatCardProps) {
 }
 
 export default function Dashboard() {
-  const { data: productsData, isLoading: productsLoading } =
-    useGetProductsQuery({
-      pageNumber: 1,
-      pageSize: 1,
-    });
+  const { data: summary, isLoading: productsLoading } = useGetProductSummaryQuery();
   const { data: lowStockProducts, isLoading: lowStockLoading } =
     useGetLowStockProductsQuery();
   const { data: categories, isLoading: categoriesLoading } =
@@ -78,16 +74,7 @@ export default function Dashboard() {
   const { data: suppliers, isLoading: suppliersLoading } =
     useGetSuppliersQuery();
 
-  const { data: allProducts } = useGetProductsQuery({
-    pageNumber: 1,
-    pageSize: 1000,
-  });
-
-  const totalInventoryValue =
-    allProducts?.items.reduce(
-      (sum, product) => sum + product.price * product.quantity,
-      0,
-    ) || 0;
+  const totalInventoryValue = summary?.totalInventoryValue ?? 0;
 
   return (
     <Box>
@@ -102,7 +89,7 @@ export default function Dashboard() {
         <Grid item xs={12} sm={6} md={3}>
           <StatCard
             title="Total Products"
-            value={productsData?.totalCount || 0}
+            value={summary?.totalProducts ?? 0}
             icon={<Inventory sx={{ fontSize: 32, color: "#1976d2" }} />}
             color="#1976d2"
             loading={productsLoading}

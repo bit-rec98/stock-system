@@ -29,6 +29,7 @@ Response: the standard paged envelope (`items`, `totalCount`, `pageNumber`, `pag
 |---|---|---|
 | GET | `/products` | Any. Query: `pageNumber`, `pageSize` (max 100), `searchTerm`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `isLowStock`, `isActive`, `sortBy` (`name`, `price`, `quantity`, `sku`, `category`, `createdAt`), `sortDescending` |
 | GET | `/products/{id}` | Any |
+| GET | `/products/summary` | Any. Returns `{ totalProducts, totalInventoryValue }` over all products |
 | GET | `/products/low-stock` | Any |
 | POST | `/products` | Any |
 | PUT | `/products/{id}` | Any |
@@ -38,6 +39,8 @@ Response: the standard paged envelope (`items`, `totalCount`, `pageNumber`, `pag
 ## Categories and suppliers
 
 `GET /categories`, `GET /categories/paged`, `GET /categories/{id}` and the same three under `/suppliers` are open to Any role. `POST`, `PUT` and `DELETE` on both are **A** only. A category with products cannot be deleted.
+
+Validation on create and update: category `name` is required (max 100), `description` max 500. Supplier `name`, `contactName` and `email` are required (max 200, valid email format), `phone` max 50, `address` max 500.
 
 ## Other
 

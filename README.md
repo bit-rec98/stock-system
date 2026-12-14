@@ -2,7 +2,7 @@
 
 Inventory management for a hardware store: products, categories, suppliers, low-stock alerts and PDF/Excel reports. This is a demo project.
 
-- **Backend:** .NET 8 Web API (Clean Architecture), EF Core, SQL Server, JWT authentication.
+- **Backend:** .NET 10 Web API (Clean Architecture), EF Core, SQL Server, JWT authentication.
 - **Frontend:** React 18, TypeScript, Vite, Material UI, Redux Toolkit (RTK Query).
 
 ## Features
@@ -19,7 +19,7 @@ There is **no public registration**: only an Admin can create users (Users page)
 
 ## Quick start (Linux, macOS or Windows)
 
-Prerequisites: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), Node.js 20+, Docker (running).
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), Node.js 24 (see `frontend/.nvmrc`), Docker (running).
 
 ```bash
 cp .env.example .env              # then edit: replace every <placeholder>
@@ -35,8 +35,9 @@ Details: [docs/local-development.md](docs/local-development.md).
 ## Checks
 
 ```bash
-cd backend  && dotnet test
-cd frontend && npm run lint && npm run build && npm test
+(cd backend  && dotnet test)                # fast, in-memory database
+backend/scripts/test-on-sqlserver.sh        # same tests on a real SQL Server (Docker)
+(cd frontend && npm run lint && npm run build && npm test)
 ```
 
 ## Documentation

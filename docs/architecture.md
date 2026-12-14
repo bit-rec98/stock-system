@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-Browser (React SPA) ──HTTPS, Bearer JWT──► ASP.NET Core API ──► SQL Server
+Browser (React SPA) ──HTTPS, Bearer JWT──► ASP.NET Core API ──► PostgreSQL
 ```
 
 The frontend is a static build. It calls the API at `VITE_API_BASE_URL` (or through the Vite dev proxy locally).
@@ -40,7 +40,9 @@ forwarded headers → (Development: Swagger / Production: HSTS + generic excepti
 
 ## Data
 
-SQL Server via EF Core. The schema is managed by migrations in `StockSystem.Infrastructure/Data/Migrations` and applied at API startup. Startup also ensures the roles exist, creates the initial admin from environment variables, and optionally loads demo data (`SEED_SAMPLE_DATA`). Failure of any of these stops the API.
+PostgreSQL via EF Core (Npgsql). The schema is managed by migrations in `StockSystem.Infrastructure/Data/Migrations` and applied at API startup. Startup also ensures the roles exist, creates the initial admin from environment variables, and optionally loads demo data (`SEED_SAMPLE_DATA`). Failure of any of these stops the API.
+
+PostgreSQL compares text case-sensitively. SKUs and category names are unique regardless of case (a unique index on `lower(...)`, plus the service checks), and searches lower-case both sides.
 
 Main tables: `Products` (unique `SKU`), `Categories` (unique name), `Suppliers`, plus the ASP.NET Identity tables.
 

@@ -1,16 +1,16 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using StockSystem.Infrastructure;
 using StockSystem.Infrastructure.Data;
 
 namespace StockSystem.Tests;
 
 /// <summary>
-/// Boots the real API pipeline with test-only secrets. When TEST_SQL_CONNECTION points at a SQL Server,
+/// Boots the real API pipeline with test-only secrets. When TEST_DB_CONNECTION points at a PostgreSQL server,
 /// each factory gets its own database there, built by the migrations and dropped afterwards.
 /// Without it, an in-memory database is used for quick local runs.
 /// </summary>
@@ -22,7 +22,7 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
     static TestWebAppFactory()
     {
         // Program reads these from the process environment. Values are throwaway and only used in tests.
-        Environment.SetEnvironmentVariable("DB_CONNECTION_STRING", "Server=unused;Database=unused");
+        Environment.SetEnvironmentVariable("DB_CONNECTION_STRING", "Host=unused;Database=unused");
         Environment.SetEnvironmentVariable("JWT_KEY", "test-only-key-that-is-at-least-32-bytes-long!");
         Environment.SetEnvironmentVariable("JWT_ISSUER", "StockSystem.Tests");
         Environment.SetEnvironmentVariable("JWT_AUDIENCE", "StockSystem.Tests.Users");
@@ -34,10 +34,10 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
 
     private readonly string _databaseName = $"StockTests_{Guid.NewGuid():N}";
 
-    public static string? SqlServerConnection => Environment.GetEnvironmentVariable("TEST_SQL_CONNECTION");
+    public static string? DatabaseConnection => Environment.GetEnvironmentVariable("TEST_DB_CONNECTION");
 
-    private string SqlConnectionForThisFactory =>
-        new SqlConnectionStringBuilder(SqlServerConnection) { InitialCatalog = _databaseName }.ConnectionString;
+    private string ConnectionForThisFactory =>
+        new NpgsqlConnectionStringBuilder(DatabaseConnection) { Database = _databaseName }.ConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -54,10 +54,10 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>(o =>
             {
-                if (string.IsNullOrEmpty(SqlServerConnection))
+                if (string.IsNullOrEmpty(DatabaseConnection))
                     o.UseInMemoryDatabase(_databaseName);
                 else
-                    o.UseApplicationSqlServer(SqlConnectionForThisFactory);
+                    o.UseApplicationPostgres(ConnectionForThisFactory);
             });
         });
     }
@@ -65,10 +65,10 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (!disposing || string.IsNullOrEmpty(SqlServerConnection)) return;
+        if (!disposing || string.IsNullOrEmpty(DatabaseConnection)) return;
 
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer(SqlConnectionForThisFactory)
+            .UseNpgsql(ConnectionForThisFactory)
             .Options;
         using var context = new ApplicationDbContext(options);
         context.Database.EnsureDeleted();

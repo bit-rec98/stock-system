@@ -19,7 +19,7 @@ public class DatabaseTests : IClassFixture<TestWebAppFactory>
         if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") != "true") return;
 
         using var scope = _factory.Services.CreateScope();
-        Assert.True(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.IsSqlServer());
+        Assert.True(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.IsNpgsql());
     }
 
     [Fact]

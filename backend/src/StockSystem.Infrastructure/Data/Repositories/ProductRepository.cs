@@ -20,7 +20,7 @@ public class ProductRepository : Repository<Product>, IProductRepository
 
     public async Task<Product?> GetBySkuAsync(string sku)
     {
-        return await _dbSet.FirstOrDefaultAsync(p => p.SKU == sku);
+        return await _dbSet.FirstOrDefaultAsync(p => p.SKU.ToLower() == sku.ToLower());
     }
 
     public async Task<IEnumerable<Product>> GetByCategoryAsync(int categoryId)
@@ -44,7 +44,7 @@ public class ProductRepository : Repository<Product>, IProductRepository
     public async Task<bool> SkuExistsAsync(string sku, int? excludeId = null)
     {
         return await _dbSet.AnyAsync(p => 
-            p.SKU == sku && (!excludeId.HasValue || p.Id != excludeId.Value));
+            p.SKU.ToLower() == sku.ToLower() && (!excludeId.HasValue || p.Id != excludeId.Value));
     }
 
     public override IQueryable<Product> Query()

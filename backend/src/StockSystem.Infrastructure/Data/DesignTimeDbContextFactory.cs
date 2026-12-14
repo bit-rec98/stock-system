@@ -12,12 +12,11 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<Applicatio
     public ApplicationDbContext CreateDbContext(string[] args)
     {
         var connection = Environment.GetEnvironmentVariable("DB_CONNECTION_STRING")
-            ?? "Server=localhost;Database=StockSystemDb;User Id=design;Password=design;TrustServerCertificate=True";
+            ?? "Host=localhost;Database=stock_system;Username=design;Password=design";
 
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseSqlServer(connection)
-            .Options;
+        var builder = new DbContextOptionsBuilder<ApplicationDbContext>();
+        builder.UseApplicationPostgres(connection);
 
-        return new ApplicationDbContext(options);
+        return new ApplicationDbContext(builder.Options);
     }
 }

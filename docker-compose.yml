@@ -1,0 +1,47 @@
+# Local development stack.
+#   docker compose up -d db             -> PostgreSQL only (run the API/frontend on the host)
+#   docker compose --profile api up -d  -> also build and run the API container
+# Secrets come from the git-ignored .env file (see .env.example).
+services:
+  db:
+    # Keep the same major version as the hosted database.
+    image: postgres:18.7-alpine3.25
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Set APP_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:5432:5432"   # bound to localhost only
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./db/init.sh:/docker-entrypoint-initdb.d/10-app.sh:ro
+    healthcheck:
+      # Over TCP, so it only succeeds after first-time initialization has finished.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  api:
+    profiles: ["api"]
+    build:
+      context: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      DB_CONNECTION_STRING: Host=db;Port=5432;Database=stock_system;Username=stock_app;Password=${APP_DB_PASSWORD}
+      JWT_KEY: ${JWT_KEY:?Set JWT_KEY in .env}
+      JWT_ISSUER: ${JWT_ISSUER:-StockSystem}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-StockSystemUsers}
+      JWT_EXPIRATION_HOURS: ${JWT_EXPIRATION_HOURS:-8}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      SEED_SAMPLE_DATA: ${SEED_SAMPLE_DATA:-false}
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:5000:8080"
+
+volumes:
+  pgdata:

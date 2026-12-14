@@ -4,7 +4,7 @@
 # Secrets come from the git-ignored .env file (see .env.example).
 services:
   db:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:?Set SA_PASSWORD in .env}
@@ -20,7 +20,7 @@ services:
       start_period: 20s
 
   db-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2022-CU28-GDR1-ubuntu-22.04
     depends_on:
       db:
         condition: service_healthy

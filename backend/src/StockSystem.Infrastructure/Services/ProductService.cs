@@ -97,6 +97,15 @@ public class ProductService : IProductService
         return products.ToDtos();
     }
 
+    public async Task<ProductSummaryDto> GetSummaryAsync()
+    {
+        // Aggregated in the database over every product, so it does not depend on the list page size.
+        var products = _unitOfWork.Products.Query();
+        return new ProductSummaryDto(
+            await products.CountAsync(),
+            await products.SumAsync(p => p.Price * p.Quantity));
+    }
+
     public async Task<ProductDto> CreateAsync(CreateProductDto dto)
     {
         if (await _unitOfWork.Products.SkuExistsAsync(dto.SKU))

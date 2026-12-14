@@ -8,6 +8,7 @@ public interface IProductService
     Task<ProductDto?> GetByIdAsync(int id);
     Task<PagedResult<ProductDto>> GetAllAsync(ProductFilterParams filterParams);
     Task<IEnumerable<ProductDto>> GetLowStockProductsAsync();
+    Task<ProductSummaryDto> GetSummaryAsync();
     Task<ProductDto> CreateAsync(CreateProductDto dto);
     Task<ProductDto?> UpdateAsync(int id, UpdateProductDto dto);
     Task<bool> DeleteAsync(int id);

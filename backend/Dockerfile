@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Restore first so dependency layers are cached.
-COPY StockSystem.sln ./
+COPY StockSystem.sln global.json Directory.Build.props ./
 COPY src/StockSystem.Domain/*.csproj src/StockSystem.Domain/
 COPY src/StockSystem.Application/*.csproj src/StockSystem.Application/
 COPY src/StockSystem.Infrastructure/*.csproj src/StockSystem.Infrastructure/
@@ -13,7 +13,7 @@ RUN dotnet restore src/StockSystem.API/StockSystem.API.csproj
 COPY src/ src/
 RUN dotnet publish src/StockSystem.API/StockSystem.API.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # libfontconfig1: required by the native graphics libraries used for PDF export.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libfontconfig1 \

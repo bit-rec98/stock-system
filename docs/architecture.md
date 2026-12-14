@@ -21,7 +21,20 @@ Business logic lives in the services. Controllers translate HTTP to service call
 
 ## Request pipeline (`Program.cs`)
 
-forwarded headers → (Development: Swagger / Production: HSTS + generic exception handler) → security headers → CORS → rate limiter → authentication → authorization → controllers. `ValidationFilter` runs the FluentValidation validator for each action argument and answers `400` with a `ValidationProblemDetails` body.
+forwarded headers → operation logging → (Development: Swagger / Production: HSTS + generic exception handler) → security headers → CORS → rate limiter → authentication → authorization → controllers. `ValidationFilter` runs the FluentValidation validator for each action argument and answers `400` with a `ValidationProblemDetails` body.
+
+## Operation logging
+
+`UseOperationLogging` (`StockSystem.API/Logging`) writes one line per request for every endpoint:
+
+```
+Products.Create: POST /api/products -> 201 in 35 ms (user <id>, role Admin, request <request id>)
+```
+
+- Successful requests are Information, client errors Warning, server errors Error. Health probes and CORS preflights are Debug, so they are hidden in production.
+- Bodies, query strings, headers, tokens and email addresses are never logged. The client address appears only for `401` and `429` responses.
+- Every response carries the request id in `X-Request-Id`.
+- Requests rejected before the pipeline (a host name not in `AllowedHosts`) are not recorded.
 
 ## Authentication and authorization
 

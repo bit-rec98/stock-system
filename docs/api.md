@@ -48,6 +48,8 @@ Validation on create and update: category `name` is required (max 100), `descrip
 |---|---|---|
 | GET | `/health` (no `/api` prefix) | anonymous; returns `{ "status": "ok" }` |
 
+Every response includes an `X-Request-Id` header that matches the server log line for that request.
+
 ## Errors
 
 | Status | Meaning |

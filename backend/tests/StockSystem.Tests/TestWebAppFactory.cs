@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using Serilog;
+using Serilog.Extensions.Hosting;
 using StockSystem.Infrastructure;
 using StockSystem.Infrastructure.Data;
 
@@ -32,6 +34,9 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("RateLimit__AuthPermitPerMinute", "1000");
     }
 
+    /// <summary>Everything the request logger writes at Information level or above.</summary>
+    public LogCollector Logs { get; } = new();
+
     private readonly string _databaseName = $"StockTests_{Guid.NewGuid():N}";
 
     public static string? DatabaseConnection => Environment.GetEnvironmentVariable("TEST_DB_CONNECTION");
@@ -51,6 +56,13 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
                          || d.ServiceType == typeof(IDbContextOptionsConfiguration<ApplicationDbContext>))
                 .ToList();
             foreach (var d in descriptors) services.Remove(d);
+
+            // A logger per factory: the process-wide Serilog logger is shared, and closed, by parallel test hosts.
+            var logger = new LoggerConfiguration().MinimumLevel.Information().WriteTo.Sink(Logs).CreateLogger();
+            var diagnostics = new DiagnosticContext(logger);
+            services.AddSingleton<Serilog.ILogger>(logger);
+            services.AddSingleton(diagnostics);
+            services.AddSingleton<IDiagnosticContext>(diagnostics);
 
             services.AddDbContext<ApplicationDbContext>(o =>
             {

@@ -3,72 +3,83 @@
 Target: a demo, hosted for free.
 
 ```
-Browser ──► Netlify or Vercel (static React build)
+Browser ──► Vercel (static React build)
    │
-   └─ HTTPS + Bearer JWT ──► Render (API container) ──► Azure SQL Database (free offer)
+   └─ HTTPS + Bearer JWT ──► Render (API container) ──TLS──► Neon (PostgreSQL)
 ```
 
-Netlify and Vercel only host the frontend: they cannot run a long-lived ASP.NET Core process or SQL Server.
+Vercel (or Netlify) hosts only the frontend: it cannot run a long-lived ASP.NET Core process.
 
-> **Verification status:** the steps below were written from the project's configuration and from third-party summaries of each provider's free tier. None of them have been executed, and provider terms and limits change. Check each provider's current documentation and pricing before relying on them.
+> **Verification status:** the API image was run locally against PostgreSQL 18. The steps on Neon, Render and Vercel below have not been executed. Free-tier limits were read from the providers' pages on 2026-12-14 and can change.
 
-## 1. Database: Azure SQL Database (free offer)
+Deploy from the `main` branch, so merge the release pull request first. Create the database, then the API, then the frontend.
 
-1. Create an Azure subscription (a payment card is required) and create a database using the **free offer**. Choose the behavior *auto-pause until next month* when the free limits are reached, so it can never bill you.
-2. Create a login/user for the app and give it rights on its own database only (the API applies EF migrations at startup, so it needs `db_owner` on that database):
+## 1. Database: Neon
+
+Free plan: no card, no expiry, 1 GB per project, 100 compute-hours per month, sleeps after 5 minutes without use.
+
+1. Create a project with PostgreSQL 18, in the region closest to where the API will run.
+2. In the SQL editor, create a dedicated role that owns only the application database. Run the statements **one at a time** (`CREATE DATABASE` cannot run inside a transaction):
    ```sql
-   -- in the application database
-   CREATE USER stock_app WITH PASSWORD = '<strong-password>';
-   ALTER ROLE db_owner ADD MEMBER stock_app;
+   CREATE ROLE stock_app LOGIN PASSWORD '<random password, e.g. openssl rand -hex 24>';
+   GRANT stock_app TO CURRENT_USER;
+   CREATE DATABASE stock_system OWNER stock_app;
    ```
-3. **Firewall (open item):** the API host must be allowed to connect. Render's outbound IP ranges must be added as Azure SQL firewall rules (see Render's documentation for the current ranges). Do not open the server to all addresses.
-4. Connection string:
-   `Server=tcp:<server>.database.windows.net,1433;Database=<db>;User ID=stock_app;Password=<password>;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60`
+   Neon notes that passwords set with SQL can be recorded in query statistics; resetting the role's password afterwards with the Neon CLI (`neon roles reset-password stock_app`) avoids that.
+3. Build the connection string. Use the **direct** host (without `-pooler` in its name), because the API applies migrations at startup:
+   `Host=<endpoint>.<region>.aws.neon.tech;Database=stock_system;Username=stock_app;Password=<password>;SSL Mode=VerifyFull;Channel Binding=Require`
 
-The serverless database pauses after about an hour without use and takes a while to resume; the API retries transient connection failures (`EnableRetryOnFailure`), but the first request after a pause can still be slow.
+Neon shows a `postgresql://...` URL; the API needs the `key=value` form above.
 
-## 2. API: Render (Docker web service)
+## 2. API: Render
 
-1. Create a Web Service from this repository, runtime **Docker**, root directory `backend` (uses `backend/Dockerfile`), health check path `/health`.
+1. New **Web Service** from this repository: branch `main`, root directory `backend`, runtime **Docker**, instance type **Free**, health check path `/health`.
 2. Environment variables (secrets only here, never in the repository):
 
    | Variable | Value |
    |---|---|
    | `ASPNETCORE_ENVIRONMENT` | `Production` |
-   | `DB_CONNECTION_STRING` | the Azure SQL string above |
-   | `JWT_KEY` | random, 32+ characters |
-   | `JWT_ISSUER`, `JWT_AUDIENCE` | consistent values |
-   | `CORS_ORIGINS` | the exact frontend URL, e.g. `https://your-site.netlify.app` |
-   | `AllowedHosts` | the API host name, e.g. `your-api.onrender.com` (default `localhost` rejects other hosts) |
-   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | initial admin (choose a strong password; change it after first login) |
+   | `DB_CONNECTION_STRING` | the Neon string above |
+   | `JWT_KEY` | random, 32+ characters (`openssl rand -base64 48`) |
+   | `JWT_ISSUER`, `JWT_AUDIENCE` | `StockSystem`, `StockSystemUsers` |
+   | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | initial admin (8+ characters with upper, lower and digit; choose a strong one) |
    | `SEED_SAMPLE_DATA` | `true` for demo data, otherwise `false` |
+   | `AllowedHosts` | the API host name only, e.g. `your-api.onrender.com` |
+   | `CORS_ORIGINS` | the frontend URL; set it after step 3 |
 
-3. The container listens on `$PORT` (set by Render). The free instance sleeps when idle and takes roughly a minute to wake: the first request after a quiet period is slow.
+3. Render sets `PORT`; the container listens on it. The logs should end with `Database migrated and seeded` and `Stock System API is ready`. On the very first start one `__EFMigrationsHistory` error is expected.
 
-## 3. Frontend: Netlify (or Vercel)
+Free services sleep after 15 minutes without traffic and take about a minute to wake. There are 750 free instance hours per month and no persistent disk (none is needed).
 
-**Netlify:** import the repository; `netlify.toml` already sets base `frontend`, command `npm run build`, publish `dist`, the SPA fallback and headers. Set the environment variable:
+## 3. Frontend: Vercel
 
-- `VITE_API_BASE_URL` = `https://your-api.onrender.com` (no trailing path; the app adds `/api`).
+1. Import the repository with **root directory `frontend`**; `frontend/vercel.json` provides the build settings, the single-page-app fallback and headers. Set the production branch to `main`. The Node version comes from `package.json`.
+2. Add the environment variable `VITE_API_BASE_URL` = `https://your-api.onrender.com` (no trailing path; the app adds `/api`). `VITE_` variables are public and baked in at build time: never put secrets in them, and redeploy after changing one.
+3. Back in Render, set `CORS_ORIGINS` to the exact Vercel URL (no trailing slash) and redeploy the API.
 
-**Vercel:** import the repository with root directory `frontend`; `frontend/vercel.json` provides the SPA fallback and headers. Set the same `VITE_API_BASE_URL`.
-
-`VITE_` variables are baked in at build time and are public: never put secrets in them. Redeploy after changing one.
-
-After the frontend URL is known, set it in the API's `CORS_ORIGINS` and redeploy the API.
+Netlify works too: `netlify.toml` is already configured; set the same `VITE_API_BASE_URL`.
 
 ## 4. Smoke test
 
 1. `GET https://<api>/health` returns `{"status":"ok"}`.
 2. Open the frontend and sign in with `ADMIN_EMAIL`.
-3. Create a Staff user on the Users page, sign in as that user: products are visible, delete and category/supplier editing are not.
-4. Create/edit a product, export PDF and Excel.
-5. Confirm an unauthenticated `GET https://<api>/api/products` returns `401`.
+3. Create a Staff user; sign in as that user: products are visible; delete and category/supplier editing are not.
+4. Create and edit a product; export PDF and Excel.
+5. `GET https://<api>/api/products` without a token returns `401`.
+6. Rate limiting: after ten quick failed logins from one network you should get `429`; a login from a different network (for example mobile data) should still work. If it is blocked too, the API is seeing Render's proxy address instead of the visitor's.
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| `400 Invalid Hostname`, or the health check fails with status 400 | `AllowedHosts` does not include the host name the request used |
+| Browser shows CORS errors | `CORS_ORIGINS` must equal the frontend origin exactly |
+| First request after a while is very slow | The free API and database were asleep |
 
 ## Rollback
 
-Frontend: redeploy a previous build from the Netlify/Vercel dashboard. API: redeploy the previous Render deploy. Migrations are forward-only; to undo a schema change, ship a new migration. Take a database backup/export before any release that includes a migration.
+Frontend: promote a previous deployment in Vercel. API: roll back to the previous deploy in Render. Migrations are forward-only; to undo a schema change, ship a new migration. Take a backup (`pg_dump`) before releasing a migration that changes existing data.
 
 ## Local production-like run
 
-`docker compose --profile api up -d --build` builds the same Dockerfile and runs it against the local SQL Server container.
+`docker compose --profile api up -d --build` builds the same Dockerfile and runs it against the local PostgreSQL container.

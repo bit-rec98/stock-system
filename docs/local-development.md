@@ -5,7 +5,7 @@
 | Tool | Version | Notes |
 |---|---|---|
 | .NET SDK | 10.x | Pinned in `backend/global.json` (the project targets `net10.0`, long-term support) |
-| Node.js | 20+ (22 used by CI/Netlify config) | |
+| Node.js | 24 (LTS) | Pinned in `frontend/.nvmrc`; `nvm use` picks it up |
 | Docker | with the daemon running | Runs SQL Server. LocalDB is Windows-only and is no longer used. |
 
 ## 1. Environment file

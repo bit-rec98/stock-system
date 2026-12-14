@@ -1,13 +1,19 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using StockSystem.Infrastructure;
 using StockSystem.Infrastructure.Data;
 
 namespace StockSystem.Tests;
 
-/// <summary>Boots the real API pipeline against an in-memory database with test-only secrets.</summary>
+/// <summary>
+/// Boots the real API pipeline with test-only secrets. When TEST_SQL_CONNECTION points at a SQL Server,
+/// each factory gets its own database there, built by the migrations and dropped afterwards.
+/// Without it, an in-memory database is used for quick local runs.
+/// </summary>
 public class TestWebAppFactory : WebApplicationFactory<Program>
 {
     public const string AdminEmail = "admin@test.local";
@@ -26,7 +32,12 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("RateLimit__AuthPermitPerMinute", "1000");
     }
 
-    private readonly string _databaseName = Guid.NewGuid().ToString();
+    private readonly string _databaseName = $"StockTests_{Guid.NewGuid():N}";
+
+    public static string? SqlServerConnection => Environment.GetEnvironmentVariable("TEST_SQL_CONNECTION");
+
+    private string SqlConnectionForThisFactory =>
+        new SqlConnectionStringBuilder(SqlServerConnection) { InitialCatalog = _databaseName }.ConnectionString;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -41,7 +52,25 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
                 .ToList();
             foreach (var d in descriptors) services.Remove(d);
 
-            services.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(_databaseName));
+            services.AddDbContext<ApplicationDbContext>(o =>
+            {
+                if (string.IsNullOrEmpty(SqlServerConnection))
+                    o.UseInMemoryDatabase(_databaseName);
+                else
+                    o.UseApplicationSqlServer(SqlConnectionForThisFactory);
+            });
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (!disposing || string.IsNullOrEmpty(SqlServerConnection)) return;
+
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlServer(SqlConnectionForThisFactory)
+            .Options;
+        using var context = new ApplicationDbContext(options);
+        context.Database.EnsureDeleted();
     }
 }

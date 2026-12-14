@@ -17,14 +17,7 @@ public static class DependencyInjection
     {
         // Database
         services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseSqlServer(
-                configuration.GetConnectionString("DefaultConnection"),
-                b =>
-                {
-                    b.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName);
-                    // Retries transient failures, e.g. a serverless database resuming from auto-pause.
-                    b.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(15), errorNumbersToAdd: null);
-                }));
+            options.UseApplicationSqlServer(configuration.GetConnectionString("DefaultConnection")));
 
         // Identity
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -60,4 +53,14 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>SQL Server settings shared by the application and the integration tests.</summary>
+    public static DbContextOptionsBuilder UseApplicationSqlServer(
+        this DbContextOptionsBuilder options, string? connectionString) =>
+        options.UseSqlServer(connectionString, sql =>
+        {
+            sql.MigrationsAssembly(typeof(ApplicationDbContext).Assembly.FullName);
+            // Retries transient failures, e.g. a serverless database resuming from auto-pause.
+            sql.EnableRetryOnFailure(maxRetryCount: 5, maxRetryDelay: TimeSpan.FromSeconds(15), errorNumbersToAdd: null);
+        });
 }

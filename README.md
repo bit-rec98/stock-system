@@ -35,8 +35,9 @@ Details: [docs/local-development.md](docs/local-development.md).
 ## Checks
 
 ```bash
-cd backend  && dotnet test
-cd frontend && npm run lint && npm run build && npm test
+(cd backend  && dotnet test)                # fast, in-memory database
+backend/scripts/test-on-sqlserver.sh        # same tests on a real SQL Server (Docker)
+(cd frontend && npm run lint && npm run build && npm test)
 ```
 
 ## Documentation

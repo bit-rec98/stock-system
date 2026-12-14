@@ -81,8 +81,10 @@ try
     var jwtIssuer = builder.Configuration["Jwt:Issuer"];
     var jwtAudience = builder.Configuration["Jwt:Audience"];
 
-    if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connectionString))
         throw new InvalidOperationException("DB_CONNECTION_STRING is not configured.");
+    StockSystem.Infrastructure.DependencyInjection.EnsureValidConnectionString(connectionString);
     if (string.IsNullOrEmpty(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < MinJwtKeyLength)
         throw new InvalidOperationException($"JWT_KEY must be set and at least {MinJwtKeyLength} bytes long.");
     if (string.IsNullOrWhiteSpace(jwtIssuer) || string.IsNullOrWhiteSpace(jwtAudience))

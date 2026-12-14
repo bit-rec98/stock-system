@@ -39,6 +39,8 @@ Response: the standard paged envelope (`items`, `totalCount`, `pageNumber`, `pag
 
 `GET /categories`, `GET /categories/paged`, `GET /categories/{id}` and the same three under `/suppliers` are open to Any role. `POST`, `PUT` and `DELETE` on both are **A** only. A category with products cannot be deleted.
 
+Validation on create and update: category `name` is required (max 100), `description` max 500. Supplier `name`, `contactName` and `email` are required (max 200, valid email format), `phone` max 50, `address` max 500.
+
 ## Other
 
 | Method | Path | Access |

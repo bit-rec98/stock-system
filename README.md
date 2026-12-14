@@ -2,7 +2,7 @@
 
 Inventory management for a hardware store: products, categories, suppliers, low-stock alerts and PDF/Excel reports. This is a demo project.
 
-- **Backend:** .NET 10 Web API (Clean Architecture), EF Core, SQL Server, JWT authentication.
+- **Backend:** .NET 10 Web API (Clean Architecture), EF Core, PostgreSQL, JWT authentication.
 - **Frontend:** React 18, TypeScript, Vite, Material UI, Redux Toolkit (RTK Query).
 
 ## Features
@@ -23,7 +23,7 @@ Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0),
 
 ```bash
 cp .env.example .env              # then edit: replace every <placeholder>
-docker compose up -d db db-init   # SQL Server + least-privilege login
+docker compose up -d db           # PostgreSQL + least-privilege app role
 cd backend && dotnet run --project src/StockSystem.API   # http://localhost:5000 (Swagger at /swagger)
 cd frontend && cp .env.example .env && npm install && npm run dev   # http://localhost:5173
 ```
@@ -36,7 +36,7 @@ Details: [docs/local-development.md](docs/local-development.md).
 
 ```bash
 (cd backend  && dotnet test)                # fast, in-memory database
-backend/scripts/test-on-sqlserver.sh        # same tests on a real SQL Server (Docker)
+backend/scripts/test-on-postgres.sh         # same tests on a real PostgreSQL (Docker)
 (cd frontend && npm run lint && npm run build && npm test)
 ```
 
@@ -47,7 +47,7 @@ backend/scripts/test-on-sqlserver.sh        # same tests on a real SQL Server (D
 | [docs/local-development.md](docs/local-development.md) | Setup, environment variables, troubleshooting |
 | [docs/architecture.md](docs/architecture.md) | Layers, authentication/authorization model, data |
 | [docs/api.md](docs/api.md) | Endpoints, roles, error format |
-| [docs/deployment.md](docs/deployment.md) | Netlify/Vercel frontend + free API/database hosting |
+| [docs/deployment.md](docs/deployment.md) | Vercel/Netlify frontend, Render API, Neon database |
 
 ## Project structure
 
@@ -59,6 +59,6 @@ backend/
   src/StockSystem.API/             controllers, authentication, middleware
   tests/StockSystem.Tests/         integration tests (in-memory database)
 frontend/                          React app
-db/init.sql                        creates the local database and app login
-docker-compose.yml                 local SQL Server (and optional API container)
+db/init.sh                         creates the local database and app role
+docker-compose.yml                 local PostgreSQL (and optional API container)
 ```

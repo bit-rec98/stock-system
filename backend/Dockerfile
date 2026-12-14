@@ -15,8 +15,9 @@ RUN dotnet publish src/StockSystem.API/StockSystem.API.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # libfontconfig1: required by the native graphics libraries used for PDF export.
+# libgssapi-krb5-2: probed by the PostgreSQL driver when it connects.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libfontconfig1 \
+    && apt-get install -y --no-install-recommends libfontconfig1 libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .

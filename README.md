@@ -19,7 +19,7 @@ There is **no public registration**: only an Admin can create users (Users page)
 
 ## Quick start (Linux, macOS or Windows)
 
-Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), Node.js 20+, Docker (running).
+Prerequisites: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), Node.js 24 (see `frontend/.nvmrc`), Docker (running).
 
 ```bash
 cp .env.example .env              # then edit: replace every <placeholder>

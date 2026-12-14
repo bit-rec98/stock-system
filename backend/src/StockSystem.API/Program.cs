@@ -13,6 +13,7 @@ using Serilog;
 using Serilog.Events;
 using StockSystem.API;
 using StockSystem.API.Filters;
+using StockSystem.API.Logging;
 using StockSystem.Application;
 using StockSystem.Domain.Common;
 using StockSystem.Domain.Entities;
@@ -219,6 +220,8 @@ try
     }
 
     app.UseForwardedHeaders();
+    // After forwarded headers (real client address) and before error handling (so failures are recorded too).
+    app.UseOperationLogging();
 
     if (app.Environment.IsDevelopment())
     {

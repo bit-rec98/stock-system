@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using StockSystem.Infrastructure.Data;
 
@@ -34,7 +35,9 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
         {
             var descriptors = services
                 .Where(d => d.ServiceType == typeof(DbContextOptions<ApplicationDbContext>)
-                         || d.ServiceType == typeof(DbContextOptions))
+                         || d.ServiceType == typeof(DbContextOptions)
+                         // EF Core 9+ keeps the provider setup in a separate registration.
+                         || d.ServiceType == typeof(IDbContextOptionsConfiguration<ApplicationDbContext>))
                 .ToList();
             foreach (var d in descriptors) services.Remove(d);
 

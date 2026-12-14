@@ -4,7 +4,7 @@
 
 | Tool | Version | Notes |
 |---|---|---|
-| .NET SDK | 8.x | SDK 10 also builds this project (it targets `net8.0`) |
+| .NET SDK | 10.x | Pinned in `backend/global.json` (the project targets `net10.0`, long-term support) |
 | Node.js | 20+ (22 used by CI/Netlify config) | |
 | Docker | with the daemon running | Runs SQL Server. LocalDB is Windows-only and is no longer used. |
 

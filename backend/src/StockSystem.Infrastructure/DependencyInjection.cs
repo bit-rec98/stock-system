@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using StockSystem.Application.Interfaces;
 using StockSystem.Domain.Entities;
 using StockSystem.Domain.Interfaces;
@@ -52,6 +53,25 @@ public static class DependencyInjection
         services.AddScoped<IExcelExportService, ExcelExportService>();
 
         return services;
+    }
+
+    /// <summary>
+    /// Fails with a message that never quotes the value. The driver's own parse error includes the whole
+    /// connection string, password and all, which would end up in the startup log.
+    /// </summary>
+    public static void EnsureValidConnectionString(string connectionString)
+    {
+        try
+        {
+            _ = new NpgsqlConnectionStringBuilder(connectionString);
+        }
+        catch (Exception)
+        {
+            // Deliberately no inner exception: its message contains the secret.
+            throw new InvalidOperationException(
+                "DB_CONNECTION_STRING is not a valid connection string. Use the key=value form " +
+                "(Host=...;Database=...;Username=...;Password=...), not a postgresql:// URL.");
+        }
     }
 
     /// <summary>PostgreSQL settings shared by the application and the integration tests.</summary>

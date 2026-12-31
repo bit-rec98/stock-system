@@ -5,7 +5,7 @@ using StockSystem.Domain.Entities;
 
 namespace StockSystem.Infrastructure.Data;
 
-public record SeedOptions(string? AdminEmail, string? AdminPassword, bool SeedSampleData);
+public record SeedOptions(string? AdminEmail, string? AdminPassword, bool SeedSampleData, DemoAccountSet? Demo = null);
 
 public static class DbInitializer
 {
@@ -56,8 +56,68 @@ public static class DbInitializer
             await userManager.AddToRoleAsync(adminUser, Roles.Admin);
         }
 
+        foreach (var demo in (options.Demo ?? DemoAccountSet.None).Accounts)
+        {
+            // The demo password is public and gets (re)applied at every start: it must never be the real admin's.
+            if (string.Equals(demo.Email, options.AdminEmail?.Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException("A demo account cannot use the same email as the initial admin.");
+            await EnsureDemoAccountAsync(userManager, demo);
+        }
+
         if (options.SeedSampleData)
             await SeedSampleDataAsync(context);
+    }
+
+    /// <summary>
+    /// Creates the demo account, or brings an existing one back in line with the configuration: right role,
+    /// active, unlocked and with the configured password (so changing the setting is enough to rotate it).
+    /// </summary>
+    private static async Task EnsureDemoAccountAsync(UserManager<ApplicationUser> userManager, DemoAccount demo)
+    {
+        var user = await userManager.FindByEmailAsync(demo.Email);
+        if (user == null)
+        {
+            user = new ApplicationUser
+            {
+                UserName = demo.Email,
+                Email = demo.Email,
+                FirstName = "Demo",
+                LastName = demo.Role,
+                EmailConfirmed = true,
+                IsActive = true
+            };
+            var created = await userManager.CreateAsync(user, demo.Password);
+            if (!created.Succeeded)
+                throw new InvalidOperationException(
+                    $"Could not create the {demo.Role} demo account: {string.Join("; ", created.Errors.Select(e => e.Description))}");
+        }
+        else
+        {
+            if (!user.IsActive)
+            {
+                user.IsActive = true;
+                await userManager.UpdateAsync(user);
+            }
+
+            if (!await userManager.CheckPasswordAsync(user, demo.Password))
+            {
+                var token = await userManager.GeneratePasswordResetTokenAsync(user);
+                var reset = await userManager.ResetPasswordAsync(user, token, demo.Password);
+                if (!reset.Succeeded)
+                    throw new InvalidOperationException(
+                        $"Could not set the {demo.Role} demo password: {string.Join("; ", reset.Errors.Select(e => e.Description))}");
+            }
+
+            await userManager.SetLockoutEndDateAsync(user, null);
+            await userManager.ResetAccessFailedCountAsync(user);
+        }
+
+        var roles = await userManager.GetRolesAsync(user);
+        if (roles.Count != 1 || roles[0] != demo.Role)
+        {
+            if (roles.Count > 0) await userManager.RemoveFromRolesAsync(user, roles);
+            await userManager.AddToRoleAsync(user, demo.Role);
+        }
     }
 
     private static async Task SeedSampleDataAsync(ApplicationDbContext context)

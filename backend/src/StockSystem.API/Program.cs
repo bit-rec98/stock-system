@@ -75,6 +75,11 @@ try
         ["Seed:AdminEmail"] = FromEnv("ADMIN_EMAIL") ?? builder.Configuration["Seed:AdminEmail"],
         ["Seed:AdminPassword"] = FromEnv("ADMIN_PASSWORD") ?? builder.Configuration["Seed:AdminPassword"],
         ["Seed:SampleData"] = FromEnv("SEED_SAMPLE_DATA") ?? builder.Configuration["Seed:SampleData"],
+        // Optional showcase accounts with public credentials (see docs/local-development.md).
+        ["Seed:Demo:Admin:Email"] = FromEnv("DEMO_ADMIN_EMAIL") ?? builder.Configuration["Seed:Demo:Admin:Email"],
+        ["Seed:Demo:Admin:Password"] = FromEnv("DEMO_ADMIN_PASSWORD") ?? builder.Configuration["Seed:Demo:Admin:Password"],
+        ["Seed:Demo:Staff:Email"] = FromEnv("DEMO_STAFF_EMAIL") ?? builder.Configuration["Seed:Demo:Staff:Email"],
+        ["Seed:Demo:Staff:Password"] = FromEnv("DEMO_STAFF_PASSWORD") ?? builder.Configuration["Seed:Demo:Staff:Password"],
     });
 
     // Fail fast on missing or weak security configuration instead of failing later or running insecurely.
@@ -206,7 +211,8 @@ try
         var seedOptions = new SeedOptions(
             app.Configuration["Seed:AdminEmail"],
             app.Configuration["Seed:AdminPassword"],
-            bool.TryParse(app.Configuration["Seed:SampleData"], out var sample) && sample);
+            bool.TryParse(app.Configuration["Seed:SampleData"], out var sample) && sample,
+            DemoAccountSet.FromConfiguration(app.Configuration));
 
         await DbInitializer.SeedAsync(
             services.GetRequiredService<ApplicationDbContext>(),
@@ -216,6 +222,9 @@ try
 
         if (string.IsNullOrWhiteSpace(seedOptions.AdminEmail))
             Log.Warning("ADMIN_EMAIL/ADMIN_PASSWORD are not set: no initial admin user is created.");
+        if (seedOptions.Demo?.Accounts.Count > 0)
+            Log.Information("Demo accounts enabled: {DemoAccounts}",
+                string.Join(", ", seedOptions.Demo.Accounts.Select(a => $"{a.Role}={a.Email}")));
         Log.Information("Database migrated and seeded");
     }
 

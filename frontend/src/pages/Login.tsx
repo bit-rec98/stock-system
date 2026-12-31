@@ -13,11 +13,13 @@ import {
   InputAdornment,
   IconButton,
   CircularProgress,
+  Divider,
 } from "@mui/material";
 import { Visibility, VisibilityOff, Inventory } from "@mui/icons-material";
 import { useLoginMutation } from "../store/api/authApi";
 import { setCredentials } from "../store/slices/authSlice";
 import { LoginCredentials } from "../types";
+import { DEMO_ACCOUNTS } from "../config";
 
 export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
@@ -29,6 +31,7 @@ export default function Login() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
   } = useForm<LoginCredentials>();
 
@@ -42,6 +45,12 @@ export default function Login() {
       const error = err as { data?: { message?: string } };
       setError(error.data?.message || "Invalid credentials. Please try again.");
     }
+  };
+
+  const fillDemo = (email: string, password: string) => {
+    setError(null);
+    setValue("email", email, { shouldValidate: true });
+    setValue("password", password, { shouldValidate: true });
   };
 
   return (
@@ -130,6 +139,32 @@ export default function Login() {
             </Button>
           </form>
 
+          {DEMO_ACCOUNTS.length > 0 && (
+            <Box component="section" aria-labelledby="demo-access-title">
+              <Divider sx={{ my: 2 }} />
+              <Typography id="demo-access-title" variant="subtitle2" gutterBottom>
+                Try the demo
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                Shared accounts for testing. Data is public and may be reset at any time.
+              </Typography>
+              {DEMO_ACCOUNTS.map((account) => (
+                <Box key={account.role} sx={{ mb: 1.5 }}>
+                  <Button
+                    fullWidth
+                    variant="outlined"
+                    size="small"
+                    onClick={() => fillDemo(account.email, account.password)}
+                  >
+                    Fill {account.role} demo credentials
+                  </Button>
+                  <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.5 }}>
+                    {account.email} / {account.password}
+                  </Typography>
+                </Box>
+              ))}
+            </Box>
+          )}
         </CardContent>
       </Card>
     </Box>

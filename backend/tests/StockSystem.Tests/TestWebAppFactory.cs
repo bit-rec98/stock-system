@@ -21,6 +21,10 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
     public const string AdminEmail = "admin@test.local";
     public const string AdminPassword = "Admin#Test123";
 
+    public const string DemoAdminEmail = "demo-admin@test.local";
+    public const string DemoStaffEmail = "demo-staff@test.local";
+    public const string DemoPassword = "Demo#Pass123";
+
     static TestWebAppFactory()
     {
         // Program reads these from the process environment. Values are throwaway and only used in tests.
@@ -31,6 +35,10 @@ public class TestWebAppFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("ADMIN_EMAIL", AdminEmail);
         Environment.SetEnvironmentVariable("ADMIN_PASSWORD", AdminPassword);
         Environment.SetEnvironmentVariable("SEED_SAMPLE_DATA", "false");
+        Environment.SetEnvironmentVariable("DEMO_ADMIN_EMAIL", DemoAdminEmail);
+        Environment.SetEnvironmentVariable("DEMO_ADMIN_PASSWORD", DemoPassword);
+        Environment.SetEnvironmentVariable("DEMO_STAFF_EMAIL", DemoStaffEmail);
+        Environment.SetEnvironmentVariable("DEMO_STAFF_PASSWORD", DemoPassword);
         Environment.SetEnvironmentVariable("RateLimit__AuthPermitPerMinute", "1000");
     }
 

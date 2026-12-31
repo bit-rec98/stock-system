@@ -37,6 +37,9 @@ public static class DependencyInjection
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders();
 
+        // Demo accounts (optional, public credentials): the auth service keeps them from being locked or changed.
+        services.AddSingleton(DemoAccountSet.FromConfiguration(configuration));
+
         // Repositories
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();

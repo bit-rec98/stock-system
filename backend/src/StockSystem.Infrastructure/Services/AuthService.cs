@@ -9,6 +9,7 @@ using StockSystem.Application.DTOs.Auth;
 using StockSystem.Application.Interfaces;
 using StockSystem.Domain.Common;
 using StockSystem.Domain.Entities;
+using StockSystem.Infrastructure.Data;
 
 namespace StockSystem.Infrastructure.Services;
 
@@ -16,14 +17,19 @@ public class AuthService : IAuthService
 {
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
+    private readonly DemoAccountSet _demoAccounts;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        DemoAccountSet demoAccounts)
     {
         _userManager = userManager;
         _configuration = configuration;
+        _demoAccounts = demoAccounts;
     }
+
+    private const string DemoAccountLocked = "This is a shared demo account: its email and password cannot be changed.";
 
     private const string InvalidCredentials = "Invalid email or password.";
 
@@ -33,13 +39,16 @@ public class AuthService : IAuthService
         if (user == null)
             return Result<AuthResponseDto>.Failure(InvalidCredentials);
 
+        // Demo credentials are public, so failed attempts must not lock the account for everyone (the rate limiter still applies).
+        var isDemo = _demoAccounts.IsDemo(user.Email);
+
         // Same message for locked and wrong-password cases so the response does not reveal account state.
-        if (await _userManager.IsLockedOutAsync(user))
+        if (!isDemo && await _userManager.IsLockedOutAsync(user))
             return Result<AuthResponseDto>.Failure(InvalidCredentials);
 
         if (!await _userManager.CheckPasswordAsync(user, loginDto.Password))
         {
-            await _userManager.AccessFailedAsync(user);
+            if (!isDemo) await _userManager.AccessFailedAsync(user);
             return Result<AuthResponseDto>.Failure(InvalidCredentials);
         }
 
@@ -100,6 +109,8 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null)
             return Result<bool>.Failure("User not found.");
+        if (_demoAccounts.IsDemo(user.Email))
+            return Result<bool>.Failure(DemoAccountLocked);
 
         var result = await _userManager.ChangePasswordAsync(user, changePasswordDto.CurrentPassword, changePasswordDto.NewPassword);
         if (!result.Succeeded)
@@ -113,6 +124,8 @@ public class AuthService : IAuthService
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null || !user.IsActive)
             return Result<AuthResponseDto>.Failure("User not found.");
+        if (_demoAccounts.IsDemo(user.Email))
+            return Result<AuthResponseDto>.Failure(DemoAccountLocked);
 
         // The password check shares the login lockout counter, so this endpoint cannot be used to guess passwords.
         const string wrongPassword = "Current password is incorrect.";

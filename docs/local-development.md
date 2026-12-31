@@ -26,6 +26,7 @@ Edit `.env` in the repository root and replace every `<placeholder>`:
 | `JWT_EXPIRATION_HOURS` | Token lifetime, default 8. |
 | `CORS_ORIGINS` | Comma-separated exact frontend origins. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Initial admin, created on first start if it does not exist. |
+| `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD`, `DEMO_STAFF_EMAIL`, `DEMO_STAFF_PASSWORD` | Optional shared demo accounts (Admin and/or Staff; each needs both values). Created or reset at every start. Their email and password cannot be changed and failed sign-ins never lock them. To list them on the sign-in page, set the matching `VITE_DEMO_*` variables in the frontend build. The credentials are public, so use throwaway values. |
 | `SEED_SAMPLE_DATA` | `true` loads demo categories, suppliers and products into an empty database. |
 
 `.env` is git-ignored. Never commit it. The API finds it by searching the working directory and its parents; Docker Compose reads it from the repository root.
